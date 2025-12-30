@@ -11,8 +11,10 @@ COPY src/ src/
 
 RUN pip install --no-cache-dir .
 
-# Create config directory
-RUN mkdir -p /etc/yfinancer
+# Create config directory (requires root)
+USER root
+RUN mkdir -p /etc/yfinancer && chown 1001:0 /etc/yfinancer
+USER 1001
 
 # Expose metrics port
 EXPOSE 9100
