@@ -6,7 +6,7 @@ LABEL description="Prometheus metrics exporter for Yahoo Finance stock data"
 WORKDIR /app
 
 # Install the package
-COPY pyproject.toml .
+COPY pyproject.toml README.md ./
 COPY src/ src/
 
 RUN pip install --no-cache-dir .
