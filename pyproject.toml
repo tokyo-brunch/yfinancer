@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "yfinancer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Prometheus metrics exporter for Yahoo Finance stock ticker data"
 readme = "README.md"
 license = "MIT"
