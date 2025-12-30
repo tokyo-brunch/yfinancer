@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import logging
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Optional
 
 from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, generate_latest
 
-logger = logging.getLogger(__name__)
+from yfinancer.logging import get_logger
+
+logger = get_logger(__name__)
 
 
 class MetricsHandler(BaseHTTPRequestHandler):
@@ -36,7 +37,7 @@ class MetricsHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(output)
         except Exception as e:
-            logger.exception("Error generating metrics")
+            logger.exception("Error generating metrics", error=str(e))
             self.send_error(500, str(e))
 
     def _serve_health(self) -> None:
@@ -69,8 +70,8 @@ class MetricsHandler(BaseHTTPRequestHandler):
         self.wfile.write(html)
 
     def log_message(self, format: str, *args: object) -> None:
-        """Override to use Python logging instead of stderr."""
-        logger.info("%s - %s", self.address_string(), format % args)
+        """Override to use structured logging instead of stderr."""
+        logger.debug("HTTP request", client=self.address_string(), message=format % args)
 
 
 class MetricsServer:
@@ -88,7 +89,7 @@ class MetricsServer:
         self._thread = threading.Thread(target=self._server.serve_forever)
         self._thread.daemon = True
         self._thread.start()
-        logger.info(f"Metrics server started on {self._host}:{self._port}")
+        logger.info("Metrics server started", host=self._host, port=self._port)
 
     def stop(self) -> None:
         """Stop the HTTP server."""

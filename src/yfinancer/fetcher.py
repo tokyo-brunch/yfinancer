@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -10,7 +9,9 @@ from typing import Optional
 
 import yfinance as yf
 
-logger = logging.getLogger(__name__)
+from yfinancer.logging import get_logger
+
+logger = get_logger(__name__)
 
 # Rate limiting settings
 REQUEST_DELAY_SECONDS = 2  # Delay between individual ticker requests
@@ -79,6 +80,7 @@ class YFinanceFetcher:
     def _fetch_single(self, symbol: str) -> TickerData:
         """Fetch data for a single ticker with retry logic."""
         is_fx = symbol.endswith("=X")
+        logger.info("Fetching ticker data", symbol=symbol, is_exchange_rate=is_fx)
 
         for attempt in range(MAX_RETRIES):
             try:
@@ -88,6 +90,11 @@ class YFinanceFetcher:
                 self._last_request_time = datetime.now()
 
                 info = ticker.info
+                logger.info(
+                    "Ticker data fetched successfully",
+                    symbol=symbol,
+                    price=info.get("regularMarketPrice") or info.get("currentPrice"),
+                )
 
                 return TickerData(
                     symbol=symbol,
@@ -107,7 +114,13 @@ class YFinanceFetcher:
                 )
 
             except Exception as e:
-                logger.warning(f"Attempt {attempt + 1}/{MAX_RETRIES} failed for {symbol}: {e}")
+                logger.warning(
+                    "Fetch attempt failed",
+                    symbol=symbol,
+                    attempt=attempt + 1,
+                    max_retries=MAX_RETRIES,
+                    error=str(e),
+                )
                 if attempt < MAX_RETRIES - 1:
                     # Exponential backoff
                     backoff = RETRY_BACKOFF_BASE**attempt
@@ -154,7 +167,7 @@ class YFinanceFetcher:
     def fetch(self, symbol: str, force_refresh: bool = False) -> TickerData:
         """Fetch ticker data, using cache if available and valid."""
         if not force_refresh and self._is_cache_valid(symbol):
-            logger.debug(f"Using cached data for {symbol}")
+            logger.debug("Using cached data", symbol=symbol)
             return self._cache[symbol].data
 
         data = self._fetch_single(symbol)
@@ -170,9 +183,17 @@ class YFinanceFetcher:
 
     def fetch_all(self, symbols: list[str], force_refresh: bool = False) -> list[TickerData]:
         """Fetch data for all symbols."""
+        logger.info("Starting batch fetch", symbol_count=len(symbols), force_refresh=force_refresh)
         results = []
         for symbol in symbols:
             results.append(self.fetch(symbol, force_refresh))
+        error_count = sum(1 for r in results if r.fetch_error is not None)
+        logger.info(
+            "Batch fetch completed",
+            symbol_count=len(symbols),
+            success_count=len(symbols) - error_count,
+            error_count=error_count,
+        )
         return results
 
     def clear_cache(self) -> None:

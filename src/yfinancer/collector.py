@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Iterator
 
 from prometheus_client.core import GaugeMetricFamily
@@ -10,8 +9,9 @@ from prometheus_client.registry import Collector
 
 from yfinancer.config import Config
 from yfinancer.fetcher import TickerData, YFinanceFetcher
+from yfinancer.logging import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class YFinanceCollector(Collector):
@@ -37,6 +37,11 @@ class YFinanceCollector(Collector):
         Yields Prometheus metric families for all configured tickers.
         """
         self._scrape_count += 1
+        logger.info(
+            "Prometheus scrape started",
+            scrape_number=self._scrape_count,
+            total_symbols=len(self._config.all_symbols),
+        )
 
         # Fetch all ticker data
         all_data = self._fetcher.fetch_all(self._config.all_symbols)
@@ -53,6 +58,15 @@ class YFinanceCollector(Collector):
 
         # Yield scrape metadata metrics
         yield from self._collect_scrape_metrics(all_data)
+
+        error_count = sum(1 for d in all_data if d.fetch_error is not None)
+        logger.info(
+            "Prometheus scrape completed",
+            scrape_number=self._scrape_count,
+            stocks_count=len(stocks),
+            exchange_rates_count=len(exchange_rates),
+            error_count=error_count,
+        )
 
     def _collect_stock_metrics(self, stocks: list[TickerData]) -> Iterator[GaugeMetricFamily]:
         """Collect metrics for stock tickers."""
