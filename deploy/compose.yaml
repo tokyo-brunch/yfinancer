@@ -1,0 +1,9 @@
+services:
+  yfinancer:
+    image: ghcr.io/tokyo-brunch/yfinancer:latest
+    container_name: yfinancer
+    restart: unless-stopped
+    ports:
+      - "9100:9100"
+    volumes:
+      - ./yfinancer.toml:/etc/yfinancer/yfinancer.toml:ro

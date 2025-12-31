@@ -1,0 +1,22 @@
+# YFinancer configuration example
+# Copy this file to /etc/yfinancer/yfinancer.toml and customize
+
+[yfinancer]
+# HTTP port for metrics endpoint
+http_port = 9100
+
+# Polling interval in seconds (minimum 60)
+polling_interval = 300
+
+# Stock tickers to monitor
+tickers = [
+    "AAPL",
+    "GOOGL",
+    "MSFT",
+]
+
+# Exchange rates to monitor (format: XXXYYY=X)
+exchange_rates = [
+    "EURUSD=X",
+    "GBPUSD=X",
+]

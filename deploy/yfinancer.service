@@ -1,0 +1,22 @@
+[Unit]
+Description=YFinancer Prometheus Exporter
+Documentation=https://github.com/tokyo-brunch/yfinancer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=5
+
+ExecStartPre=-/usr/bin/podman pull ghcr.io/tokyo-brunch/yfinancer:latest
+ExecStart=/usr/bin/podman run --rm \
+    --name yfinancer \
+    -p 9100:9100 \
+    -v /etc/yfinancer/yfinancer.toml:/etc/yfinancer/yfinancer.toml:ro,Z \
+    ghcr.io/tokyo-brunch/yfinancer:latest
+
+ExecStop=/usr/bin/podman stop -t 10 yfinancer
+
+[Install]
+WantedBy=multi-user.target
