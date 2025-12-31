@@ -1,0 +1,14 @@
+[Unit]
+Description=YFinancer Prometheus Exporter
+Documentation=https://github.com/tokyo-brunch/yfinancer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=5
+ExecStart=/usr/local/bin/yfinancer --config /etc/yfinancer/yfinancer.toml
+
+[Install]
+WantedBy=multi-user.target

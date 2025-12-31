@@ -1,0 +1,25 @@
+# YFinancer bootc layer
+# Designed to be layered on top of a Fedora/RHEL bootc base image
+#
+# Build: podman build -t yfinancer-bootc -f deploy/bootc/Containerfile .
+# Usage: Include in your bootc image or use bootc switch
+
+ARG BASE_IMAGE=quay.io/fedora/fedora-bootc:41
+FROM ${BASE_IMAGE}
+
+# Install Python and pip, then install yfinancer
+RUN dnf install -y python3-pip && \
+    pip3 install --no-cache-dir yfinancer && \
+    dnf clean all
+
+# Install systemd service
+COPY deploy/bootc/yfinancer.service /usr/lib/systemd/system/yfinancer.service
+
+# Create config directory (config file should be provided via butane/ignition)
+RUN mkdir -p /etc/yfinancer
+
+# Enable the service
+RUN systemctl enable yfinancer.service
+
+# Expose metrics port
+EXPOSE 9100

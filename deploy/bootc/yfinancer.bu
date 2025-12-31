@@ -1,0 +1,22 @@
+variant: fcos
+version: 1.5.0
+storage:
+  files:
+    - path: /etc/yfinancer/yfinancer.toml
+      mode: 0644
+      contents:
+        inline: |
+          [yfinancer]
+          http_port = 9100
+          polling_interval = 300
+
+          tickers = [
+              "AAPL",
+              "GOOGL",
+              "MSFT",
+          ]
+
+          exchange_rates = [
+              "EURUSD=X",
+              "GBPUSD=X",
+          ]
